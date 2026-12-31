@@ -1,0 +1,19 @@
+# EasyTier v2.7.2 • 私有发现节点。先替换占位符，真实配置只保存在服务器。
+hostname = "bridge-discovery"
+listeners = ["tcp://0.0.0.0:11010", "udp://0.0.0.0:11010"]
+
+[network_identity]
+network_name = "ningbridge-net"
+network_secret = "<REPLACE_SHARED_RANDOM_SECRET>"
+
+[secure_mode]
+enabled = true
+local_private_key = "<REPLACE_SERVER_X25519_PRIVATE_KEY_BASE64>"
+
+[flags]
+private_mode = true
+enable_encryption = true
+no_tun = true
+disable_relay_data = true
+disable_upnp = true
+enable_exit_node = false

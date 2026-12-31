@@ -1,0 +1,16 @@
+[Unit]
+Description=Personal Remote | dedicated port protection
+After=network.target
+Before=pr-id.service pr-quota.service pr-hbbr.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/nft -f /srv/personal-remote/edge.nft
+ExecStop=/usr/sbin/nft delete table inet pr_edge
+RemainAfterExit=yes
+CapabilityBoundingSet=CAP_NET_ADMIN
+ProtectSystem=strict
+ProtectHome=true
+NoNewPrivileges=true
+PrivateTmp=true
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6
