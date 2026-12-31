@@ -30,10 +30,10 @@ def vpn_hint(adb):
         user = adb('am', 'get-current-user').decode('ascii').strip()
         data = adb('dumpsys', 'package', ET).decode(errors='replace')
         if user.isdecimal() and re.search(r'^\s*User ' + user + r':[^\n]*\bstopped=true\b', data, re.M):
-            return 'Android reports EasyTier stopped. Open it and start the existing network.'
+            return 'Android reports EasyTier stopped. Scroll to the bottom of the saved profile to run it.'
     except (OSError, ValueError, subprocess.SubprocessError):
         pass
-    return 'Check EasyTier VPN permission, the paired address and route on Android.'
+    return 'Verify the saved network is running, Android VPN permission is granted and the route matches.'
 
 
 def vpn_link(text, android):
