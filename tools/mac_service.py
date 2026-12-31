@@ -121,8 +121,8 @@ def authorize(script, prompt='NingBridge: install the signed EasyTier core and i
     # keeping quoted shell paths (including spaces and non-ASCII) intact.
     escaped = script.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n')
     source = f'do shell script "{escaped}" with prompt "{prompt}" with administrator privileges'
-    subprocess.run(['/usr/bin/osascript', '-'], input=source, capture_output=True,
-                   text=True, timeout=300, check=True)
+    return subprocess.run(['/usr/bin/osascript', '-'], input=source, capture_output=True,
+                          text=True, timeout=300, check=True).stdout
 
 
 def main():
