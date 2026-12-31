@@ -38,20 +38,31 @@ def recv_frame(s):
         raise ValueError('bad response length')
     return exact(s,n)
 
-def verify(host, key, size=512*1024):
+def check_coordination(host):
     for port in (21115,21116):
         with socket.create_connection((host,port),timeout=6) as c:
             c.sendall(frame(field(20,b'')))
             reply=recv_frame(c)
-            assert reply.startswith(varint(21*8+2)), 'expected TestNatResponse'
+            if not reply.startswith(varint(21*8+2)):
+                raise ValueError('expected TestNatResponse')
             print('PASS',port,'TCP NAT coordination')
+
+def verify(host, key, size=512*1024):
+    check_coordination(host)
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as c:
         c.settimeout(5)
         c.connect((host,21116))
         c.send(field(6,field(1,('9'+str(uuid.uuid4().int)[:9]).encode())))
         reply=c.recv(1024)
-        assert reply.startswith(varint(7*8+2)), 'expected RegisterPeerResponse'
+        if not reply.startswith(varint(7*8+2)):
+            raise ValueError('expected RegisterPeerResponse')
         print('PASS 21116 UDP registration')
+    check_relay(host, key, size)
+
+def check_relay(host, key, size=64*1024):
+    """Use paired test sockets on the same host. Does not register a device."""
+    if not 1 <= size <= 1024*1024:
+        raise ValueError('unexpected test size')
     token=str(uuid.uuid4()).encode()
     req=frame(field(18, field(2,token)+field(6,key.encode())))
     with socket.create_connection((host,21117),timeout=10) as a, socket.create_connection((host,21117),timeout=10) as b:
@@ -61,11 +72,13 @@ def verify(host, key, size=512*1024):
         time.sleep(.25)
         echo=os.urandom(64)
         a.sendall(echo)
-        assert exact(b,len(echo))==echo
+        if exact(b,len(echo)) != echo:
+            raise ValueError('relay echo mismatch')
         blob=os.urandom(size)
         start=time.monotonic()
         b.sendall(blob)
-        assert exact(a,len(blob))==blob
+        if exact(a,len(blob)) != blob:
+            raise ValueError('relay payload mismatch')
         elapsed=time.monotonic()-start
         print('PASS 21117 authenticated bidirectional relay:',size,'bytes in',round(elapsed,2),'s;',round(size*8/elapsed/1e6,3),'Mbps')
 

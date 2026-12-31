@@ -2,7 +2,7 @@
 
 宁桥是一套自托管远程桌面部署方案。日常用 [EasyTier](https://github.com/EasyTier/EasyTier) 建立设备间的点对点连接，通过 [RustDesk](https://github.com/rustdesk/rustdesk) 操作电脑、传输文件。遇到打洞失败或手机 VPN 被占用时，改用自建 RustDesk ID。应急中继有独立的带宽和月流量上限。
 
-**已有部署，准备从 Mac 接手？** 阅读 [macOS 接入与验收](docs/macos.md)。真实配置和登录凭据应单独安全交接。仓库里的地址、节点名、账期和额度都只作示例。
+**已有部署，准备从 Mac 接手？** 阅读 [macOS 接入与验收](docs/macos.md)。Mac 可作主控或被控。先单独交接私有配置和登录凭据。仓库里的地址、节点名、账期和额度都只作示例。
 
 **准备新建部署？** 阅读 [服务端与客户端部署说明](docs/deployment.md)。这是针对指定版本和系统环境的部署工具集。执行安装脚本前请检查端口、权限、网络范围及操作边界。
 
@@ -19,7 +19,7 @@
 
 1. 在 EasyTier 查看目标设备状态，确认是 `p2p`。发现节点在线不能证明两台终端已经打通。
 2. 通过专网地址登录，在 RustDesk 的连接详情中检查编码与延迟。直接 IP 会话依赖加密的 EasyTier 隧道，勿将 TCP 21118 暴露在公网。
-3. 用 [Windows 状态工具](tools/status.ps1) 或服务端计量命令，对照传输前后的中继计数。仅在中继时，下行体验才会受服务器出口限制。
+3. 在 Mac 用[连接检查](tools/mac_status.py)查看专网会话、物理出口与代理状态。在 Windows 用[状态工具](tools/status.ps1)核对链路。需要确认中继用量时，对照传输前后的中继计数。
 
 ## 组件与验证范围
 
@@ -27,10 +27,13 @@
 | --- | --- |
 | [Linux 服务端](deploy/) | EasyTier 私有发现、RustDesk Server OSS 的 ID 与中继服务、systemd 资源限制、nftables 流量保护 |
 | [Windows](tools/install-windows.ps1) | 安装前检查、无人值守设置、专网防火墙范围、[只读状态检查](tools/status.ps1) |
-| [Android 与 macOS](tools/cache_clients.py) | 按平台获取上游安装包、校验 SHA-256、生成配对包及 [Mac 离线检查](tools/check_mac.py) |
-| [离线测试](tests/) | 账期切换、额度状态、模板约束和 Mac 配对检查，不使用真实服务器 |
+| [macOS](docs/macos.md) | [配对检查](tools/check_mac.py)、[EasyTier 开机服务](tools/mac_service.py)、[RustDesk 首次配置](tools/mac_rustdesk.py)、[入站限制](tools/mac_guard.py)、[连接和代理检查](tools/mac_status.py)、[恢复观察](tools/mac_recovery.py) |
+| [安卓与安装包](tools/cache_clients.py) | 按平台校验安装包，通过 [USB 检查或重连](tools/check_android.py) 排查切网故障，通过 [双路径测试](tools/check_mac_scope.py) 验证 Mac 入站范围 |
+| [离线测试](tests/) | 账期、配额、模板、连接判定、权限与文件完整性，不使用真实服务器 |
 
-Windows 被控端和 Android 主控端在原部署上完成过异网桌面与双向文件传输验证。macOS 的两种架构已核对安装包和配对文件，实体机连接、权限和重启恢复仍待验证。公开示例与原部署相互独立，尚未在一台全新主机上重跑全部安装流程。
+Windows 被控端与 Android 主控端在原部署上完成过异网桌面和双向文件传输。Apple 芯片的 Mac 已实测与 Windows 双向控制、[随机文件往返校验](tools/transfer_check.py)、安卓入站过滤和 5G 重连。已验证锁屏期间重新连接、解锁以及在本机唤醒后的恢复。重启后自启与 Intel 实体机仍需单独验收。公开示例与原部署相互独立。
+
+**安卓从 Wi-Fi 切到 5G 后卡住？** 退出旧桌面，等 EasyTier 中的目标电脑恢复 `p2p` 后重新连接专网地址。详见[切换网络后的检查与重连](docs/macos.md#安卓切换网络后如何重连)。
 
 ## 流量保护
 

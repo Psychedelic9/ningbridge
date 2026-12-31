@@ -4,7 +4,7 @@
 
 ## 1. 规划和准备
 
-这组脚本面向 Linux x86_64 服务端、Windows x64 被控端和 Android ARM64 或 Mac 主控端。服务端依赖 systemd、nftables、iproute2、Python 3.11+ 和系统 Python 可用的 `cryptography`。脚本中固定了命令路径、系统账户和服务目录。新建前核对宿主机环境和现有规则，建议先用临时环境验证。
+这组脚本面向 Linux x86_64 服务端、Windows x64、Android ARM64 主控端和可双向使用的 Mac。服务端依赖 systemd、nftables、iproute2、Python 3.11+ 和系统 Python 可用的 `cryptography`。脚本中固定了命令路径、系统账户和服务目录。新建前核对宿主机环境和现有规则，建议先用临时环境验证。
 
 | 范围 | 端口 | 用途 |
 | --- | --- | --- |
@@ -60,7 +60,11 @@ Windows 需要 64 位 Windows PowerShell 5.1，且尚未安装本方案涉及的
 
 运行 `python tools/cache_clients.py` 取得客户端并校验。在 Windows 运行 `tools/bundle.ps1` 为各平台生成独立子目录。只交付目标设备的两个安装包、对应 TOML 和 RustDesk 导入串。接入 Android 时启动 EasyTier、授权建立专网、导入 RustDesk 设置，保留强制中继关闭。手机作为主控时，文件可在 RustDesk 自带工作区内收发。
 
-## 5. 验收与维护
+## 5. Mac
+
+按[独立接入说明](macos.md)校验对应芯片的 DMG 和私有配置。Mac 控制 Windows 不需要打开自己的 21118。作为被控端时，使用独立永久密码和官方系统服务。先在自建 ID 路径验证，再检查入站范围和专网直连。不可让 GUI 和常驻服务用同一份身份同时组网。
+
+## 6. 验收与维护
 
 使用异地网络分别测试专网地址和自建 ID。查看对端状态、连接类型、显示分辨率及传输前后的服务端计数。用新建随机文件做双向校验，不要使用私人文档做样本。
 

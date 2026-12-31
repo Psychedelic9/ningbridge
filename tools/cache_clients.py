@@ -22,6 +22,15 @@ releases = [
     (rd, 'Mac-Intel', 'rustdesk-1.5.5-x86_64.dmg', 38140478, '394f9951c073bc5c6e26a99fe91da84f97287fb4ba933f626bd1afeb90a0120c')
 ]
 
+# Optional unprivileged status client. The signed GUI DMG already contains
+# the core used by launchd. Keep the default GUI bundles unchanged.
+mac_cli = {
+    'apple-silicon': (et, 'Mac-Apple-Silicon', 'easytier-macos-aarch64-v2.7.2.zip',
+                      39071391, '03f862277038030a58b875c2d091a3933727669bc1ad1ec77dda90bd15ccf9ab'),
+    'intel': (et, 'Mac-Intel', 'easytier-macos-x86_64-v2.7.2.zip',
+              43180991, 'e9b7faff2c159d5a50d4a14c276f9115931d368df1950e717bca9895276f4797'),
+}
+
 
 def verified(path, digest, size=None):
     if not path.exists():
@@ -126,11 +135,22 @@ def main():
     for target in ('android', 'mac', 'apple-silicon', 'intel'):
         group.add_argument('--'+target, dest='platform', action='store_const', const=target)
     parser.add_argument('--verify', action='store_true', help='Only check local files, without downloading.')
+    parser.add_argument('--cli', action='store_true',
+                        help='Only fetch the optional EasyTier CLI archive for the selected Mac chip.')
     args = parser.parse_args()
-    items = select_packages(args.platform)
+    if args.cli and args.platform not in mac_cli:
+        parser.error('--cli needs --apple-silicon or --intel')
+    items = [mac_cli[args.platform]] if args.cli else select_packages(args.platform)
     if not args.verify:
         fetch(items)
-    manifest(items)
+    if args.cli:
+        # Do not replace the DMG checksums used by bundle.ps1.
+        _, platform, name, size, digest = items[0]
+        if not verified(out / platform / name, digest, size):
+            raise FileNotFoundError('Missing CLI archive')
+        print('PASS EasyTier CLI archive')
+    else:
+        manifest(items)
 
 
 if __name__ == '__main__':
