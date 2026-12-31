@@ -20,6 +20,22 @@ ET = 'com.kkrainbow.easytier'
 RD = 'com.carriez.flutter_hbb'
 
 
+class TunnelUnavailable(ValueError):
+    """No usable EasyTier network record for this phone."""
+
+
+def vpn_hint(adb):
+    """Distinguish a stopped package from an unconfirmed tunnel. Do not start it."""
+    try:
+        user = adb('am', 'get-current-user').decode('ascii').strip()
+        data = adb('dumpsys', 'package', ET).decode(errors='replace')
+        if user.isdecimal() and re.search(r'^\s*User ' + user + r':[^\n]*\bstopped=true\b', data, re.M):
+            return 'Android reports EasyTier stopped. Open it and start the existing network.'
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    return 'Check EasyTier VPN permission, the paired address and route on Android.'
+
+
 def vpn_link(text, android):
     network = ipaddress.IPv4Network(android + '/24', strict=False)
     records = [line for line in text.splitlines() if 'NetworkAgentInfo' in line
@@ -52,7 +68,10 @@ def apk_match(adb, package, expected):
 
 def link(adb, peers):
     text = adb('dumpsys', 'connectivity').decode(errors='replace')
-    return vpn_link(text, peers['Android'])
+    try:
+        return vpn_link(text, peers['Android'])
+    except ValueError:
+        raise TunnelUnavailable from None
 
 
 def wait_for_greeting(adb, peers, target, wait, expected=None):
@@ -75,8 +94,10 @@ def wait_for_greeting(adb, peers, target, wait, expected=None):
                     pass
         remaining = deadline - time.monotonic()
         if remaining <= 0 or attempts >= 5:
-            if bearer in (None, 'unknown'):
-                print('CHECK EasyTier VPN and private route on Android.')
+            if bearer is None:
+                raise TunnelUnavailable
+            if bearer == 'unknown':
+                print('CHECK Android has one active VPN transport, Wi-Fi or cellular.')
             elif expected and bearer != expected:
                 print('CHECK Android is on the expected transport.')
             else:
@@ -137,6 +158,9 @@ def main():
             open_session(adb, peers[target], args.files)
             print('Requested a direct RustDesk session. Confirm the remote screen or files in the app.')
         return 0
+    except TunnelUnavailable:
+        print('CHECK', vpn_hint(adb), file=sys.stderr)
+        return 1
     except (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError,
             subprocess.SubprocessError) as exc:
         print(f'FAIL ({type(exc).__name__}): check USB permission, APKs, VPN and peer status.',

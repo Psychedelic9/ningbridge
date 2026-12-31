@@ -86,10 +86,36 @@ def installed():
             and plistlib.loads(JOB.read_bytes()) == job())
 
 
+def verify_active(config):
+    """Inspect the active kernel rules. Keep raw output in memory and off screen."""
+    command = f"""set -eu
+PATH=/usr/bin:/bin:/usr/sbin:/sbin
+pfctl -s info 2>/dev/null | grep -q '^Status: Enabled'
+pfctl -sr 2>/dev/null | grep -Fq 'anchor "com.apple/*"'
+pfctl -a {ANCHOR} -sr 2>/dev/null
+echo ---trusted---
+pfctl -a {ANCHOR} -t nbtrusted -T show 2>/dev/null
+"""
+    result = authorize(command, 'NingBridge: read the active PF rules and trusted peers for TCP 21118.')
+    active, separator, trusted = result.partition('---trusted---')
+    expected = rules(config).decode('ascii').splitlines()[1:]
+    # macOS may reorder these four deny-only rules when loading the anchor.
+    # Keep duplicates significant and reject any additional rule, including pass.
+    actual = sorted(line.split() for line in active.splitlines() if line.strip())
+    require(separator and actual == sorted(line.split() for line in expected),
+            'Unexpected active PF rules')
+    peers = addresses(config)
+    require(sorted(trusted.split()) == sorted([peers['Windows'], peers['Android']]),
+            'Unexpected PF source table')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path)
-    parser.add_argument('--install', action='store_true', help='Ask macOS to install the isolated anchor')
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument('--install', action='store_true', help='Ask macOS to install the isolated anchor')
+    action.add_argument('--verify-active', action='store_true',
+                        help='Ask macOS to read the active PF anchor and source table without reloading')
     args = parser.parse_args()
     try:
         require(sys.platform == 'darwin' and os.getuid() != 0, 'Run as desktop user')
@@ -112,9 +138,17 @@ def main():
                 time.sleep(0.5)
             require(installed(), 'Check the guard locally')
             print('PASS installed. Confirm allowed and denied paths before enabling RustDesk direct IP.')
+        elif args.verify_active:
+            verify_active(cfg)
+            print('PASS PF enabled, wildcard anchor present, active TCP rules and trusted sources match.')
+            print('Test both paths separately to confirm reachability.')
         else:
             print('Launch job and last successful load marker:', installed())
         return 0
+    except subprocess.TimeoutExpired:
+        print('CHECK timed out. Confirm the administrator prompt and verify PF before using direct IP.',
+              file=sys.stderr)
+        return 1
     except (OSError, TypeError, KeyError, AttributeError, ValueError, RecursionError,
             subprocess.SubprocessError, plistlib.InvalidFileException) as exc:
         print(f'FAIL ({type(exc).__name__}): keep direct IP disabled and check the local filter.',

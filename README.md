@@ -31,7 +31,7 @@
 | [安卓与安装包](tools/cache_clients.py) | 按平台校验安装包，通过 [USB 检查或重连](tools/check_android.py) 排查切网故障，通过 [双路径测试](tools/check_mac_scope.py) 验证 Mac 入站范围 |
 | [离线测试](tests/) | 账期、配额、模板、连接判定、权限与文件完整性，不使用真实服务器 |
 
-Windows 被控端与 Android 主控端在原部署上完成过异网桌面和双向文件传输。Apple 芯片的 Mac 已实测与 Windows 双向控制、[随机文件往返校验](tools/transfer_check.py)、安卓入站过滤和 5G 重连。已验证锁屏期间重新连接、解锁以及在本机唤醒后的恢复。重启后自启与 Intel 实体机仍需单独验收。公开示例与原部署相互独立。
+Windows 被控端与 Android 主控端在原部署上完成过异网桌面和双向文件传输。Apple 芯片的 Mac 已实测与 Windows 双向控制、[随机文件往返校验](tools/transfer_check.py)、安卓入站过滤、5G 重连和自建 ID 备用桌面。已验证锁屏重连与解锁、本机唤醒后的恢复，以及整机重启并首次解锁后的服务自启。Intel 实体机仍需单独验收。公开示例与原部署相互独立。
 
 **安卓从 Wi-Fi 切到 5G 后卡住？** 退出旧桌面，等 EasyTier 中的目标电脑恢复 `p2p` 后重新连接专网地址。详见[切换网络后的检查与重连](docs/macos.md#安卓切换网络后如何重连)。
 

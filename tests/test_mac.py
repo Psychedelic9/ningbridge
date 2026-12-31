@@ -182,8 +182,42 @@ class ProfileTests(unittest.TestCase):
         self.assertIn('pfctl -q -a "$anchor" -f "$rules"', script)
         self.assertNotIn('10.203.', str(mac_guard.job()))
 
+    def test_active_filter_check_only_reads_expected_rules_and_two_peers(self):
+        cfg, _ = example()
+        peers = desktop_probe.addresses(cfg)
+        active = mac_guard.rules(cfg).decode().split('\n', 1)[1]
+        reply = active + '---trusted---\n  ' + peers['Android'] + '\n  ' + peers['Windows'] + '\n'
+        with patch.object(mac_guard, 'authorize', return_value=reply) as auth:
+            mac_guard.verify_active(cfg)
+        reordered = '\n'.join(reversed(active.splitlines())) + '\n' + reply[len(active):]
+        with patch.object(mac_guard, 'authorize', return_value=reordered):
+            mac_guard.verify_active(cfg)
+        script = auth.call_args.args[0]
+        self.assertIn('pfctl -s info', script)
+        self.assertIn('-T show', script)
+        self.assertNotIn(peers['Mac'], script)
+        for flag in ('-F', '-f', '-E', '-d', '-T add', '-T delete'):
+            self.assertNotIn(' ' + flag + ' ', script)
+        for bad in (reply.replace('21118', '21119'), reply.replace(peers['Windows'], peers['Android']),
+                    reply + '192.0.2.8\n', reply.split('---')[0], reply.replace('urpf-failed', 'any'),
+                    'pass quick all\n' + reply, active.splitlines()[0] + '\n' + reply):
+            with patch.object(mac_guard, 'authorize', return_value=bad), self.assertRaises(ValueError):
+                mac_guard.verify_active(cfg)
+
 
 class ProbeTests(unittest.TestCase):
+    def test_usb_diagnosis_respects_active_android_profile(self):
+        snapshot = b'  User 0: installed=true stopped=true\n  User 10: installed=true stopped=false\n'
+        adb = Mock(side_effect=[b'0\n', snapshot])
+        self.assertIn('EasyTier stopped', check_android.vpn_hint(adb))
+        for entry in adb.call_args_list:
+            self.assertNotIn('start', entry.args)
+        for adb in (Mock(side_effect=[b'10\n', snapshot]), Mock(side_effect=OSError('private marker'))):
+            message = check_android.vpn_hint(adb)
+            self.assertIn('VPN permission', message)
+            self.assertNotIn('private marker', message)
+            self.assertNotIn('stopped', message)
+
     def test_waits_for_stable_mobile_transport(self):
         peers = desktop_probe.addresses(example()[0])
         fields = verify_rustdesk.field(1, b'abc') + verify_rustdesk.field(2, b'123')
