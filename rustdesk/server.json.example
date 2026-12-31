@@ -1,0 +1,6 @@
+{
+  "host": "192.0.2.10",
+  "relay": "192.0.2.10",
+  "api": "",
+  "key": "<REPLACE_RUSTDESK_SERVER_PUBLIC_KEY_BASE64>"
+}

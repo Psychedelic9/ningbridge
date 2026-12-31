@@ -1,0 +1,5 @@
+{
+  "host": "192.0.2.10",
+  "ssh_user": "deploy",
+  "ssh_identity_file": "id_ed25519"
+}

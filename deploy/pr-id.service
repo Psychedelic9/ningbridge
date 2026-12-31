@@ -1,0 +1,24 @@
+[Unit]
+Description=Personal Remote | RustDesk OSS ID
+BindsTo=pr-edge.service
+After=pr-edge.service network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=180
+StartLimitBurst=4
+
+[Service]
+User=pr-id
+Group=pr-id
+WorkingDirectory=/var/lib/personal-remote/hbbs
+ExecStart=/srv/personal-remote/bin/hbbs -k _
+Restart=on-failure
+RestartSec=6s
+Environment=ALWAYS_USE_RELAY=N
+Environment=RUST_LOG=warn
+Environment=TOKIO_WORKER_THREADS=2
+MemoryMax=128M
+CPUQuota=20%
+ReadWritePaths=/var/lib/personal-remote/hbbs
+
+[Install]
+WantedBy=multi-user.target

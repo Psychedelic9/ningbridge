@@ -1,0 +1,22 @@
+[Unit]
+Description=Personal Remote | RustDesk OSS emergency relay
+BindsTo=pr-quota.service pr-edge.service
+After=pr-quota.service pr-edge.service network-online.target
+PartOf=pr-quota.service
+StartLimitIntervalSec=180
+StartLimitBurst=4
+
+[Service]
+User=pr-relay
+Group=pr-relay
+WorkingDirectory=/var/lib/personal-remote/hbbr
+ExecCondition=+/usr/bin/python3 -IB /srv/personal-remote/quota.py check
+EnvironmentFile=/etc/personal-remote/hbbr.env
+Environment=RUST_LOG=warn
+Environment=TOKIO_WORKER_THREADS=2
+ExecStart=/srv/personal-remote/bin/hbbr
+CPUQuota=20%
+MemoryMax=112M
+TimeoutStopSec=3s
+Restart=on-failure
+RestartSec=6s

@@ -1,0 +1,29 @@
+# EasyTier v2.7.2 • 每台设备使用不同的 hostname 和 ipv4，避开已有网段。
+# Windows 10.203.85.11，Mac 10.203.85.12，Android 10.203.85.13。
+hostname = "bridge-host"
+ipv4 = "10.203.85.11/24"
+listeners = ["tcp://0.0.0.0:11010", "udp://0.0.0.0:11010"]
+
+[network_identity]
+network_name = "ningbridge-net"
+network_secret = "<REPLACE_SHARED_RANDOM_SECRET>"
+
+[secure_mode]
+enabled = true
+
+[[peer]]
+uri = "tcp://192.0.2.10:11010"
+peer_public_key = "<REPLACE_SERVER_X25519_PUBLIC_KEY_BASE64>"
+
+[[peer]]
+uri = "udp://192.0.2.10:11010"
+peer_public_key = "<REPLACE_SERVER_X25519_PUBLIC_KEY_BASE64>"
+
+[flags]
+private_mode = true
+enable_encryption = true
+p2p_only = true
+disable_relay_data = true
+lazy_p2p = false
+disable_upnp = true
+enable_exit_node = false

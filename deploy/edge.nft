@@ -1,0 +1,13 @@
+# Dedicated table, touching only the ports reserved by personal-remote.
+table inet pr_edge {
+  chain input {
+    type filter hook input priority 5; policy accept;
+    tcp dport { 21118, 21119 } drop
+    iifname != "lo" tcp dport { 11010, 21115, 21116, 21117 } tcp flags & (syn|ack) == syn limit rate over 30/second burst 60 packets drop
+    iifname != "lo" udp dport 21116 limit rate over 80/second burst 150 packets drop
+  }
+  chain output {
+    type filter hook output priority 5; policy accept;
+    udp sport 21116 limit rate over 48 kbytes/second burst 96 kbytes drop
+  }
+}
